@@ -72,8 +72,42 @@ room to run. It is not a measured latency target. A partial response lists
 only contributing shards. With no successful shard, the service returns
 HTTP 503.
 
+## Measure the loss from one slow shard
+
+With a 750 ms delay on shard 2 and a 500 ms collection cutoff, all 100
+requests still returned ten videos. On average, only 6.61 of those IDs
+matched the full top ten. See the [experiment results and raw records](results/no-backup/README.md).
+
+Run the same users in order with no delay, with delay, and again after
+clearing it. Each command keeps the same four processes alive across its
+three phases. Use a new output path or omit `--output` for a summary only.
+
+```sh
+python3 slow_shard.py --target 2 --cutoff-ms 500 --delay-ms 20 --output short.jsonl
+python3 slow_shard.py --target 2 --cutoff-ms 500 --delay-ms 750 --output slow.jsonl
+```
+
+Both runs default to seed 5260 and users 1–100. The long run takes about
+50 seconds since requests are sequential. Only the target starts with
+`-enable-delay`. On a loopback address, `PUT /delay?ms=N` sets the wait
+before scoring for subsequent requests. Zero clears it. Cancellation stops
+the wait. The coordinator and ranking rule stay unchanged.
+
+The checker compares every response to an exhaustive sort over the shards
+that contributed. It separately measures overlap by video ID against the
+full catalog. A target miss can cost zero videos. The per-request JSONL
+includes the original ranks, IDs and scores of missing videos, both lists,
+the contributing shards and elapsed client time. The checker compares
+the target's RPC count to the number of feed requests in each phase.
+An unexpected shard loss, wrong ranking or failed request stops the check.
+
+`overlap_ge9` counts lists retaining at least nine original IDs. The cutoff
+limits shard collection only. This check does not impose a client latency
+budget or measure the final on-time coverage metric.
+
 ## Acknowledgment
 
 OpenAI Codex assisted with the baseline design, implementation, tests,
-independent Python verifier, and local checks. This project uses no Lab 1
-code. See the [course AI policy](https://github.com/yryang/cs426-fall26/blob/main/labs/collaboration_and_ai_policy.md).
+independent Python verifier, delay injection, local runs and results
+analysis. This project uses no Lab 1 code. See the
+[course AI policy](https://github.com/yryang/cs426-fall26/blob/main/labs/collaboration_and_ai_policy.md).

@@ -48,8 +48,8 @@ def service(binary, *args):
                 proc.wait()
 
 
-def request(url, data=None):
-    with HTTP.open(url, data=data, timeout=5) as response:
+def request(url, data=None, timeout=5):
+    with HTTP.open(url, data=data, timeout=timeout) as response:
         return json.load(response)
 
 
@@ -80,6 +80,28 @@ def verify(shards, coordinator, seed, users):
     print(f"PASS seed={seed} exact={users}/{users} ties_at_10_11={ties}")
 
 
+@contextmanager
+def cluster(seed, *, delay_shard=None, cutoff_ms=None):
+    with TemporaryDirectory() as tmp, ExitStack() as stack:
+        subprocess.run(
+            [os.getenv("GO", "go"), "build", "-o", tmp, "./cmd/shard", "./cmd/coordinator"],
+            cwd=ROOT, check=True,
+        )
+        shards = []
+        for i in range(3):
+            flags = [f"-id={i}", f"-seed={seed}"]
+            if i == delay_shard:
+                flags.append("-enable-delay")
+            shards.append(stack.enter_context(service(Path(tmp) / "shard", *flags)))
+        flags = ["-shards=" + ",".join(shards)]
+        if cutoff_ms is not None:
+            flags.append(f"-cutoff={cutoff_ms}ms")
+        coordinator = stack.enter_context(
+            service(Path(tmp) / "coordinator", *flags)
+        )
+        yield shards, coordinator
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=5260)
@@ -88,18 +110,7 @@ def main():
     if args.users < 1 or not 0 <= args.seed < 2**64:
         parser.error("users must be positive and seed must fit uint64")
 
-    with TemporaryDirectory() as tmp, ExitStack() as stack:
-        subprocess.run(
-            [os.getenv("GO", "go"), "build", "-o", tmp, "./cmd/shard", "./cmd/coordinator"],
-            cwd=ROOT, check=True,
-        )
-        shards = [
-            stack.enter_context(service(Path(tmp) / "shard", f"-id={i}", f"-seed={args.seed}"))
-            for i in range(3)
-        ]
-        coordinator = stack.enter_context(
-            service(Path(tmp) / "coordinator", "-shards=" + ",".join(shards))
-        )
+    with cluster(args.seed) as (shards, coordinator):
         verify(shards, coordinator, args.seed, args.users)
 
 
