@@ -10,16 +10,26 @@ from slow_shard import measure, reference, set_delay
 from verify import check, cluster
 
 
+def phase_delays(target, delay, hedge_ms, delay_replica):
+    """Physical server order is primary 0, 1, 2, then the optional copy of 2."""
+    delays = [0, 0, 0]
+    delays[target] = delay
+    if hedge_ms is not None:
+        delays.append(delay if delay_replica else 0)
+    return delays
+
+
 def replay(args, rankings, delay_ms, hedge_ms):
     """Use the same phase-relative arrival schedule for both policies."""
     phases = {}
     with cluster(args.seed, cutoff_ms=args.cutoff_ms, hedge_ms=hedge_ms,
                  count_all=True) as (servers, coordinator):
         for phase, delay in [("healthy", 0), ("delayed", delay_ms), ("recovery", 0)]:
-            # Only the primary of shard 2 is delayed. The last URL, when present,
-            # is the replica. PUT calls do not increment candidate counters.
-            before = [set_delay(url, delay if i == args.target else 0)
-                      for i, url in enumerate(servers)]
+            delays = phase_delays(args.target, delay, hedge_ms, args.delay_replica)
+            check("server count", len(servers), len(delays))
+            # Each PUT acknowledges the applied delay before we start the phase.
+            before = [set_delay(url, ms) for url, ms in zip(servers, delays)]
+            replica_delay = delays[3] if hedge_ms is not None else None
             spacing = min(delay + 20, args.cutoff_ms + 50) if delay else 15
             rows = []
             origin = monotonic_ns()
@@ -29,15 +39,17 @@ def replay(args, rankings, delay_ms, hedge_ms):
                 if wait > 0:
                     sleep(wait)
                 rows.append(measure(coordinator, args, phase, delay, i + 1, ranking,
-                                    hedge_ms=hedge_ms, timing=(origin, planned)))
+                                    hedge_ms=hedge_ms, replica_delay_ms=replica_delay,
+                                    timing=(origin, planned)))
             calls = [set_delay(url, 0) - count for url, count in zip(servers, before)]
             check("primary RPC counts", calls[:3], [len(rows)] * 3)
             sent = sum(r["backup_sent"] for r in rows)
-            if sum(calls[3:]) > sent:
+            won = sum(r["backup_won"] for r in rows)
+            if not won <= sum(calls[3:]) <= sent:
                 raise AssertionError("unexpected replica calls")
             phases[phase] = rows, calls
             print(f"delay={delay_ms} hedge={hedge_ms} {phase} n={len(rows)} "
-                  f"calls={calls} backup_wins={sum(r['backup_won'] for r in rows)}",
+                  f"delays={delays} calls={calls} backup_wins={won}",
                   flush=True)
     return phases
 
@@ -47,6 +59,8 @@ def metrics(rows, calls, budget_ms):
     sent = sum(r["backup_sent"] for r in rows)
     return {
         "server_calls": calls,
+        "replica_delay_ms": rows[0]["replica_delay_ms"],
+        "target_missed": sum(r["target_missed"] for r in rows),
         "backup_sent": sent,
         "backup_won": sum(r["backup_won"] for r in rows),
         "extra_rpc_per_100": 100 * sent / len(rows),
@@ -95,6 +109,8 @@ def main():
     parser.add_argument("--seed", type=int, default=5260)
     parser.add_argument("--users", type=int, default=100)
     parser.add_argument("--hedge-ms", type=int, default=10)
+    parser.add_argument("--delay-replica", action="store_true",
+                        help="apply the same delay to shard 2 and its replica during injection")
     parser.add_argument("--cutoff-ms", type=int, default=500)
     parser.add_argument("--budget-ms", type=int, default=550,
                         help="client completion budget for scoring, in milliseconds")

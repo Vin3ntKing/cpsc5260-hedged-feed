@@ -23,7 +23,8 @@ def set_delay(shard, ms):
     return state["requests"]
 
 
-def measure(coordinator, args, phase, delay, user, ranking, *, hedge_ms=None, timing=None):
+def measure(coordinator, args, phase, delay, user, ranking, *, hedge_ms=None,
+            replica_delay_ms=0, timing=None):
     full, partial = ranking
     start = monotonic_ns()
     result = request(f"{coordinator}/feed?user={user}", timeout=5 + args.cutoff_ms / 1000)
@@ -35,6 +36,8 @@ def measure(coordinator, args, phase, delay, user, ranking, *, hedge_ms=None, ti
     won = result.get("backup_won", False)
     if (sent and hedge_ms is None) or (won and (not sent or late)):
         raise AssertionError(f"{label}: inconsistent backup outcome")
+    if won and hedge_ms + replica_delay_ms >= args.cutoff_ms:
+        raise AssertionError(f"{label}: replica could not have met the cutoff")
     if late:
         if delay == 0 or elapsed < args.cutoff_ms:
             raise AssertionError(f"{label}: unexpected shard loss at {elapsed:.3f} ms")
@@ -57,7 +60,8 @@ def measure(coordinator, args, phase, delay, user, ranking, *, hedge_ms=None, ti
     if timing is not None:
         origin, planned_ms = timing
         row.update(planned_ms=planned_ms, started_ms=round((start - origin) / 1e6, 3),
-                   backup_sent=sent, backup_won=won, hedge_ms=hedge_ms)
+                   backup_sent=sent, backup_won=won, hedge_ms=hedge_ms,
+                   replica_delay_ms=replica_delay_ms)
     return row
 
 

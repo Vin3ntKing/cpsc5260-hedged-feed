@@ -8,25 +8,33 @@ fourth shard process serves a second copy of shard 2.
 
 ## Compare the two policies
 
-In the [paired experiment](results/one-backup/README.md), a backup restored
+In the [healthy-replica experiment](results/one-backup/README.md), a backup restored
 all 339 missing top-ten positions when shard 2 was delayed by 750 ms.
 At 20 ms the original lists were complete, and a backup cut median
 latency by about 10 ms. Both delayed phases used 100 extra candidate
 RPCs per 100 feed requests.
 
-From the repository root, choose a new output directory and run
+When [both copies had the same delay](results/both-slow/README.md), the
+replica received 200 extra RPCs across the two delayed phases and won
+none of them. Every feed matched its no-backup result, including the
+339 missing positions at 750 ms. Candidate RPC volume rose by 33.3%
+during each delayed phase.
+
+From the repository root, choose a new output directory for each run.
 
 ```sh
 python3 compare.py --output replay
+python3 compare.py --delay-replica --output replay-both-slow
 ```
 
-The experiment takes about two minutes on a laptop. It repeats the
-20 ms and 750 ms delays with the baseline and one optional backup. Only
-the primary of shard 2 receives a delay. Its replica has the same seed,
-video IDs and scoring rule. Each run includes 100 users per phase, in
-the same order before, during and after the delay. The output directory
-contains [paired requests](results/one-backup/pairs.jsonl) and
-[phase summaries](results/one-backup/summary.json).
+Each command takes about two minutes on a laptop. Both replay 20 ms
+and 750 ms primary delays with and without a backup. By default the
+replica stays healthy. With `--delay-replica`, both copies of shard 2
+wait the same amount of time after receiving a candidate request.
+The replica uses the primary's seed, video IDs and scoring rule.
+Each run includes 100 users per phase, in the same order before, during
+and after the delay. The output directory contains per-user comparisons
+in `pairs.jsonl` and phase totals in `summary.json`.
 
 The backup timer starts with candidate collection. If shard 2 is still
 pending at 10 ms, the coordinator dispatches one request to its replica.
@@ -42,6 +50,7 @@ standard libraries. Run these commands from the repository root.
 
 ```sh
 python3 verify.py
+python3 -m unittest test_compare
 go test -race ./...
 go vet ./...
 ```
