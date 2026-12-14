@@ -81,7 +81,8 @@ def verify(shards, coordinator, seed, users):
 
 
 @contextmanager
-def cluster(seed, *, delay_shard=None, cutoff_ms=None):
+def cluster(seed, *, delay_shard=None, cutoff_ms=None, hedge_ms=None, count_all=False):
+    """Yield server URLs (primaries first, then optional replica) and coordinator."""
     with TemporaryDirectory() as tmp, ExitStack() as stack:
         subprocess.run(
             [os.getenv("GO", "go"), "build", "-o", tmp, "./cmd/shard", "./cmd/coordinator"],
@@ -90,12 +91,18 @@ def cluster(seed, *, delay_shard=None, cutoff_ms=None):
         shards = []
         for i in range(3):
             flags = [f"-id={i}", f"-seed={seed}"]
-            if i == delay_shard:
+            if i == delay_shard or count_all:
                 flags.append("-enable-delay")
             shards.append(stack.enter_context(service(Path(tmp) / "shard", *flags)))
         flags = ["-shards=" + ",".join(shards)]
         if cutoff_ms is not None:
             flags.append(f"-cutoff={cutoff_ms}ms")
+        if hedge_ms is not None:
+            replica = stack.enter_context(
+                service(Path(tmp) / "shard", "-id=2", f"-seed={seed}", "-enable-delay")
+            )
+            shards.append(replica)
+            flags.extend([f"-replica={replica}", f"-hedge-after={hedge_ms}ms"])
         coordinator = stack.enter_context(
             service(Path(tmp) / "coordinator", *flags)
         )

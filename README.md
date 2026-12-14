@@ -1,9 +1,39 @@
-# Video feed retrieval — no-backup baseline
+# Backup requests for slow shards in a video feed
 
-One Go coordinator sends a single HTTP request to each of three Go shard
-processes in parallel. Each shard returns its best 10 videos. The coordinator
-ranks at most 30 candidates and returns the best 10, along with the IDs of
-the shards that contributed. There are no retries or replicas.
+One Go coordinator queries three candidate shards in parallel. Each shard
+returns its best 10 videos. The coordinator ranks at most 30 candidates
+and returns the best 10, along with the logical shards that contributed.
+The default policy sends only the three primary requests. An optional
+fourth shard process serves a second copy of shard 2.
+
+## Compare the two policies
+
+In the [paired experiment](results/one-backup/README.md), a backup restored
+all 339 missing top-ten positions when shard 2 was delayed by 750 ms.
+At 20 ms the original lists were complete, and a backup cut median
+latency by about 10 ms. Both delayed phases used 100 extra candidate
+RPCs per 100 feed requests.
+
+From the repository root, choose a new output directory and run
+
+```sh
+python3 compare.py --output replay
+```
+
+The experiment takes about two minutes on a laptop. It repeats the
+20 ms and 750 ms delays with the baseline and one optional backup. Only
+the primary of shard 2 receives a delay. Its replica has the same seed,
+video IDs and scoring rule. Each run includes 100 users per phase, in
+the same order before, during and after the delay. The output directory
+contains [paired requests](results/one-backup/pairs.jsonl) and
+[phase summaries](results/one-backup/summary.json).
+
+The backup timer starts with candidate collection. If shard 2 is still
+pending at 10 ms, the coordinator dispatches one request to its replica.
+The first successful response for that shard wins and cancels its peer.
+An early error before the trigger does not cause a retry. Both attempts
+share the original cutoff. Only one list from shard 2 enters the merge.
+In the response, `backup_sent` and `backup_won` are omitted when false.
 
 ## Check correctness locally
 
@@ -16,7 +46,7 @@ go test -race ./...
 go vet ./...
 ```
 
-If Go is outside your PATH, set `GO=/absolute/path/to/go` for `verify.py`.
+If Go is outside your PATH, set `GO=/absolute/path/to/go` for the Python scripts.
 The verifier builds both binaries in a temporary directory, starts four
 processes on ephemeral loopback ports, then stops them and removes the
 binaries. The default run checks users 1 through 100 with seed 5260.
@@ -54,8 +84,16 @@ Each process prints its URL once it is listening.
 ```sh
 go run ./cmd/shard -id 0 -listen 127.0.0.1:8100
 go run ./cmd/shard -id 1 -listen 127.0.0.1:8101
-go run ./cmd/shard -id 2 -listen 127.0.0.1:8102
+go run ./cmd/shard -id 2 -listen 127.0.0.1:8102 -enable-delay
 go run ./cmd/coordinator -shards http://127.0.0.1:8100,http://127.0.0.1:8101,http://127.0.0.1:8102
+```
+
+For the backup policy, also start the replica below and replace the
+coordinator command above with the second command here.
+
+```sh
+go run ./cmd/shard -id 2 -listen 127.0.0.1:8103
+go run ./cmd/coordinator -shards http://127.0.0.1:8100,http://127.0.0.1:8101,http://127.0.0.1:8102 -replica http://127.0.0.1:8103 -hedge-after 10ms
 ```
 
 Query the coordinator or inspect one shard directly from another terminal.
@@ -64,15 +102,19 @@ Use Ctrl-C to stop the servers.
 ```sh
 curl 'http://127.0.0.1:8080/feed?user=1'
 curl -X POST 'http://127.0.0.1:8100/candidates?user=1'
+curl -X PUT 'http://127.0.0.1:8102/delay?ms=750'
+curl 'http://127.0.0.1:8080/feed?user=10'
+curl -X PUT 'http://127.0.0.1:8102/delay?ms=0'
 ```
 
-The coordinator stops collecting when all calls finish or the shared
-`-cutoff` expires. The 500 ms default gives the local correctness check
+The coordinator stops collecting when every logical shard has a result
+or has exhausted its attempts, or the shared `-cutoff` expires.
+The 500 ms default gives the local correctness check
 room to run. It is not a measured latency target. A partial response lists
 only contributing shards. With no successful shard, the service returns
 HTTP 503.
 
-## Measure the loss from one slow shard
+## Reproduce the original no-backup experiment
 
 With a 750 ms delay on shard 2 and a 500 ms collection cutoff, all 100
 requests still returned ten videos. On average, only 6.61 of those IDs
@@ -104,10 +146,3 @@ An unexpected shard loss, wrong ranking or failed request stops the check.
 `overlap_ge9` counts lists retaining at least nine original IDs. The cutoff
 limits shard collection only. This check does not impose a client latency
 budget or measure the final on-time coverage metric.
-
-## Acknowledgment
-
-OpenAI Codex assisted with the baseline design, implementation, tests,
-independent Python verifier, delay injection, local runs and results
-analysis. This project uses no Lab 1 code. See the
-[course AI policy](https://github.com/yryang/cs426-fall26/blob/main/labs/collaboration_and_ai_policy.md).

@@ -15,8 +15,10 @@ type shardResponse struct {
 }
 
 type Result struct {
-	Shards []int   `json:"shards"`
-	Videos []Video `json:"videos"`
+	Shards     []int   `json:"shards"`
+	Videos     []Video `json:"videos"`
+	BackupSent bool    `json:"backup_sent,omitempty"`
+	BackupWon  bool    `json:"backup_won,omitempty"`
 }
 
 func Shard(id int, seed uint64) http.Handler {

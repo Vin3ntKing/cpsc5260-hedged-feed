@@ -1,0 +1,120 @@
+"""Replay the two shard-2 delays with and without one backup."""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import mean, median
+from time import monotonic_ns, sleep
+
+from slow_shard import measure, reference, set_delay
+from verify import check, cluster
+
+
+def replay(args, rankings, delay_ms, hedge_ms):
+    """Use the same phase-relative arrival schedule for both policies."""
+    phases = {}
+    with cluster(args.seed, cutoff_ms=args.cutoff_ms, hedge_ms=hedge_ms,
+                 count_all=True) as (servers, coordinator):
+        for phase, delay in [("healthy", 0), ("delayed", delay_ms), ("recovery", 0)]:
+            # Only the primary of shard 2 is delayed. The last URL, when present,
+            # is the replica. PUT calls do not increment candidate counters.
+            before = [set_delay(url, delay if i == args.target else 0)
+                      for i, url in enumerate(servers)]
+            spacing = min(delay + 20, args.cutoff_ms + 50) if delay else 15
+            rows = []
+            origin = monotonic_ns()
+            for i, ranking in enumerate(rankings):
+                planned = i * spacing
+                wait = planned / 1000 - (monotonic_ns() - origin) / 1e9
+                if wait > 0:
+                    sleep(wait)
+                rows.append(measure(coordinator, args, phase, delay, i + 1, ranking,
+                                    hedge_ms=hedge_ms, timing=(origin, planned)))
+            calls = [set_delay(url, 0) - count for url, count in zip(servers, before)]
+            check("primary RPC counts", calls[:3], [len(rows)] * 3)
+            sent = sum(r["backup_sent"] for r in rows)
+            if sum(calls[3:]) > sent:
+                raise AssertionError("unexpected replica calls")
+            phases[phase] = rows, calls
+            print(f"delay={delay_ms} hedge={hedge_ms} {phase} n={len(rows)} "
+                  f"calls={calls} backup_wins={sum(r['backup_won'] for r in rows)}",
+                  flush=True)
+    return phases
+
+
+def metrics(rows, calls, budget_ms):
+    times = sorted(r["elapsed_ms"] for r in rows)
+    sent = sum(r["backup_sent"] for r in rows)
+    return {
+        "server_calls": calls,
+        "backup_sent": sent,
+        "backup_won": sum(r["backup_won"] for r in rows),
+        "extra_rpc_per_100": 100 * sent / len(rows),
+        "median_ms": median(times),
+        "p99_ms": times[(99 * len(times) - 1) // 100],
+        "over_budget": sum(t > budget_ms for t in times),
+        "mean_overlap": mean(r["overlap"] for r in rows),
+        "exact": sum(r["overlap"] == 10 for r in rows),
+        "top1_missing": sum(any(m["rank"] == 1 for m in r["missing"]) for r in rows),
+        "on_time_ge9": sum(r["elapsed_ms"] <= budget_ms and r["overlap"] >= 9 for r in rows),
+    }
+
+
+def compare(args, delay_ms, rankings, out):
+    baseline = replay(args, rankings, delay_ms, None)
+    backup = replay(args, rankings, delay_ms, args.hedge_ms)
+    summary = {}
+    for phase, (original, calls) in baseline.items():
+        other, extra_calls = backup[phase]
+        recovered = lost = top1 = 0
+        for a, b in zip(original, other):
+            for key in ("user", "seed", "phase", "delay_ms", "planned_ms", "full"):
+                check(key, a[key], b[key])
+            # Count recovered (user, video) pairs, even if the two lists
+            # have the same overlap but differ in which items they omit.
+            missing = {v["id"] for v in a["missing"]}
+            still_missing = {v["id"] for v in b["missing"]}
+            restored = sorted(missing - still_missing)
+            recovered += len(restored)
+            top1 += a["full"][0]["id"] in restored
+            lost += len(still_missing - missing)
+            pair = {"run_delay_ms": delay_ms, "baseline": a, "backup": b,
+                    "recovered_ids": restored}
+            print(json.dumps(pair, separators=(",", ":")), file=out)
+        summary[phase] = {
+            "n": len(original), "recovered": recovered, "recovered_top1": top1,
+            "newly_missing": lost, "baseline": metrics(original, calls, args.budget_ms),
+            "backup": metrics(other, extra_calls, args.budget_ms),
+        }
+        print(phase, json.dumps(summary[phase]), flush=True)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=5260)
+    parser.add_argument("--users", type=int, default=100)
+    parser.add_argument("--hedge-ms", type=int, default=10)
+    parser.add_argument("--cutoff-ms", type=int, default=500)
+    parser.add_argument("--budget-ms", type=int, default=550,
+                        help="client completion budget for scoring, in milliseconds")
+    parser.add_argument("--output", type=Path, required=True, help="new results directory")
+    parser.set_defaults(target=2)
+    args = parser.parse_args()
+    if args.users < 1 or not 0 <= args.seed < 2**64:
+        parser.error("users must be positive and seed must fit uint64")
+    if not 0 < args.hedge_ms < args.cutoff_ms < args.budget_ms:
+        parser.error("expected 0 < hedge-ms < cutoff-ms < budget-ms")
+    if args.output.exists():
+        parser.error("choose a new results directory")
+    rankings = [reference(args.seed, u, args.target) for u in range(1, args.users + 1)]
+    args.output.mkdir(parents=True)
+    settings = {key: value for key, value in vars(args).items() if key != "output"}
+    with (args.output / "pairs.jsonl").open("x", encoding="utf-8") as out:
+        runs = {delay: compare(args, delay, rankings, out) for delay in (20, 750)}
+    with (args.output / "summary.json").open("x", encoding="utf-8") as out:
+        print(json.dumps({"settings": settings, "runs": runs}, indent=2), file=out)
+
+
+if __name__ == "__main__":
+    main()

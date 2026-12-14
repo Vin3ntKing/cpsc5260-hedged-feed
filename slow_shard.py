@@ -23,7 +23,7 @@ def set_delay(shard, ms):
     return state["requests"]
 
 
-def measure(coordinator, args, phase, delay, user, ranking):
+def measure(coordinator, args, phase, delay, user, ranking, *, hedge_ms=None, timing=None):
     full, partial = ranking
     start = monotonic_ns()
     result = request(f"{coordinator}/feed?user={user}", timeout=5 + args.cutoff_ms / 1000)
@@ -31,6 +31,10 @@ def measure(coordinator, args, phase, delay, user, ranking):
 
     label = f"{phase} user={user}"
     late = args.target not in result["shards"]
+    sent = result.get("backup_sent", False)
+    won = result.get("backup_won", False)
+    if (sent and hedge_ms is None) or (won and (not sent or late)):
+        raise AssertionError(f"{label}: inconsistent backup outcome")
     if late:
         if delay == 0 or elapsed < args.cutoff_ms:
             raise AssertionError(f"{label}: unexpected shard loss at {elapsed:.3f} ms")
@@ -39,17 +43,22 @@ def measure(coordinator, args, phase, delay, user, ranking):
     else:
         check(label, result["shards"], [0, 1, 2])
         check(label, result["videos"], full)
-        if delay >= args.cutoff_ms:
+        if delay >= args.cutoff_ms and not won:
             raise AssertionError(f"{label}: delayed shard unexpectedly made cutoff")
 
     returned = {v["id"] for v in result["videos"]}
     missing = [dict(rank=i, **v) for i, v in enumerate(full, 1) if v["id"] not in returned]
-    return {
+    row = {
         "phase": phase, "seed": args.seed, "user": user, "target": args.target,
         "cutoff_ms": args.cutoff_ms, "delay_ms": delay, "elapsed_ms": round(elapsed, 3),
         "shards": result["shards"], "target_missed": late, "overlap": 10 - len(missing),
         "missing": missing, "full": full, "returned": result["videos"],
     }
+    if timing is not None:
+        origin, planned_ms = timing
+        row.update(planned_ms=planned_ms, started_ms=round((start - origin) / 1e6, 3),
+                   backup_sent=sent, backup_won=won, hedge_ms=hedge_ms)
+    return row
 
 
 def summarize(rows):
