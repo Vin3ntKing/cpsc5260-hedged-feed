@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import mean, median
 from time import monotonic_ns, sleep
 
+from layout import HOT_COUNT, UNIFORM, placement
 from slow_shard import measure, reference, set_delay
 from verify import check, cluster
 
@@ -19,11 +20,11 @@ def phase_delays(target, delay, hedge_ms, delay_replica):
     return delays
 
 
-def replay(args, rankings, delay_ms, hedge_ms):
+def replay(args, rankings, delay_ms, hedge_ms, owners):
     """Use the same phase-relative arrival schedule for both policies."""
     phases = {}
     with cluster(args.seed, cutoff_ms=args.cutoff_ms, hedge_ms=hedge_ms,
-                 count_all=True) as (servers, coordinator):
+                 count_all=True, owners=owners) as (servers, coordinator):
         for phase, delay in [("healthy", 0), ("delayed", delay_ms), ("recovery", 0)]:
             delays = phase_delays(args.target, delay, hedge_ms, args.delay_replica)
             check("server count", len(servers), len(delays))
@@ -74,9 +75,9 @@ def metrics(rows, calls, budget_ms):
     }
 
 
-def compare(args, delay_ms, rankings, out):
-    baseline = replay(args, rankings, delay_ms, None)
-    backup = replay(args, rankings, delay_ms, args.hedge_ms)
+def compare(args, delay_ms, rankings, owners, out):
+    baseline = replay(args, rankings, delay_ms, None, owners)
+    backup = replay(args, rankings, delay_ms, args.hedge_ms, owners)
     summary = {}
     for phase, (original, calls) in baseline.items():
         other, extra_calls = backup[phase]
@@ -92,7 +93,7 @@ def compare(args, delay_ms, rankings, out):
             recovered += len(restored)
             top1 += a["full"][0]["id"] in restored
             lost += len(still_missing - missing)
-            pair = {"run_delay_ms": delay_ms, "baseline": a, "backup": b,
+            pair = {"run_delay_ms": delay_ms, "layout": args.layout, "baseline": a, "backup": b,
                     "recovered_ids": restored}
             print(json.dumps(pair, separators=(",", ":")), file=out)
         summary[phase] = {
@@ -108,6 +109,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=5260)
     parser.add_argument("--users", type=int, default=100)
+    parser.add_argument("--layout", choices=("uniform", "skewed"), default="uniform",
+                        help="place the highest peak-score videos on shard 2 with skewed")
     parser.add_argument("--hedge-ms", type=int, default=10)
     parser.add_argument("--delay-replica", action="store_true",
                         help="apply the same delay to shard 2 and its replica during injection")
@@ -123,13 +126,24 @@ def main():
         parser.error("expected 0 < hedge-ms < cutoff-ms < budget-ms")
     if args.output.exists():
         parser.error("choose a new results directory")
-    rankings = [reference(args.seed, u, args.target) for u in range(1, args.users + 1)]
+    owners = placement(args.layout, args.seed, args.users)
+    rankings = [reference(args.seed, u, args.target, owners) for u in range(1, args.users + 1)]
+    slots = [owners[v["id"] - 1] for full, _ in rankings for v in full]
+    catalog = {
+        "videos_per_shard": [owners.count(i) for i in range(3)],
+        "top10_slots_per_shard": [slots.count(i) for i in range(3)],
+        "swaps": sum(a != b for a, b in zip(owners, UNIFORM)) // 2,
+        "hot_count": HOT_COUNT if args.layout == "skewed" else 0,
+    }
+    print("catalog", catalog, flush=True)
     args.output.mkdir(parents=True)
+    if args.layout == "skewed":
+        (args.output / "owners.json").write_text(json.dumps(owners) + "\n", encoding="utf-8")
     settings = {key: value for key, value in vars(args).items() if key != "output"}
     with (args.output / "pairs.jsonl").open("x", encoding="utf-8") as out:
-        runs = {delay: compare(args, delay, rankings, out) for delay in (20, 750)}
+        runs = {delay: compare(args, delay, rankings, owners, out) for delay in (20, 750)}
     with (args.output / "summary.json").open("x", encoding="utf-8") as out:
-        print(json.dumps({"settings": settings, "runs": runs}, indent=2), file=out)
+        print(json.dumps({"settings": settings, "catalog": catalog, "runs": runs}, indent=2), file=out)
 
 
 if __name__ == "__main__":

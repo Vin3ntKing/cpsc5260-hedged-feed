@@ -20,7 +20,7 @@ func TestTop10(t *testing.T) {
 
 func TestLocalTop(t *testing.T) {
 	for shard := range ShardCount {
-		got := localTop(shard, 5260, 1)
+		got := localTop(defaultIDs(shard), 5260, 1)
 		if len(got) != K {
 			t.Fatalf("shard %d returned %d candidates", shard, len(got))
 		}

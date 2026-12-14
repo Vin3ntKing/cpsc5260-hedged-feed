@@ -8,12 +8,13 @@ from statistics import mean, median
 from time import monotonic_ns
 from urllib.request import Request
 
+from layout import UNIFORM
 from verify import check, cluster, exhaustive, request
 
 
-def reference(seed, user, target):
+def reference(seed, user, target, owners=UNIFORM):
     full = exhaustive(seed, user)
-    available = [v for v in full if (v["id"] - 1) % 3 != target]
+    available = [v for v in full if owners[v["id"] - 1] != target]
     return full[:10], available[:10]
 
 

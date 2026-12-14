@@ -36,6 +36,33 @@ Each run includes 100 users per phase, in the same order before, during
 and after the delay. The output directory contains per-user comparisons
 in `pairs.jsonl` and phase totals in `summary.json`.
 
+## Change where high-scoring videos live
+
+The [skewed placement experiment](results/skewed/README.md) repeats both
+faults after moving high-scoring videos to shard 2. All shards still hold
+1,000 videos. For seed 5260 and users 1–100, shard 2 supplies 676 of the
+1,000 top-ten positions, up from 339. The full top ten stays identical
+for each user.
+
+With a 750 ms primary delay, a healthy replica restored all 676 missing
+positions for 100 extra RPCs. When both copies were delayed by 750 ms,
+the same 100 extra calls restored none. We used the replay users' scores
+to construct this stress test, so the concentration is intentional.
+
+```sh
+python3 verify.py --layout skewed
+python3 compare.py --layout skewed --output replay-skewed
+python3 compare.py --layout skewed --delay-replica --output replay-skewed-both
+```
+
+The runner freezes the placement before starting any servers. The
+skewed runs save `owners.json`, an array indexed by video ID minus one.
+For manual runs, pass the same `-owners=path/to/owners.json` to the
+three primary shard processes and the optional replica. The coordinator
+does not need the map.
+
+## Backup behavior
+
 The backup timer starts with candidate collection. If shard 2 is still
 pending at 10 ms, the coordinator dispatches one request to its replica.
 The first successful response for that shard wins and cancels its peer.
@@ -67,7 +94,8 @@ python3 verify.py --seed 2026 --users 100
 ```
 
 The Python reference scores and sorts every video independently of the Go
-code. It also checks each shard directly for the first user. Every feed
+code. It checks each shard directly for the first user in the default
+layout and for every user in the skewed layout. Every feed
 response must include shards `[0, 1, 2]` and match **all ten IDs and scores
 in order**. Any mismatch exits with an error. `ties_at_10_11` counts users
 whose tenth and eleventh videos have equal scores. These runs check
@@ -76,7 +104,8 @@ not apply here.
 
 ## Ranking rule
 
-- Video IDs are 1 through 3000. Shard `(id - 1) % 3` owns the video.
+- Video IDs are 1 through 3000. By default shard `(id - 1) % 3` owns
+  the video. With a placement file, shard `owners[id - 1]` owns it.
 - The synthetic integer score is the first 12 bits of SHA-256 over the
   ASCII string `seed:user:id` with decimal integers, e.g. `5260:1:448`.
 - Higher score wins. For equal scores, smaller video ID wins.

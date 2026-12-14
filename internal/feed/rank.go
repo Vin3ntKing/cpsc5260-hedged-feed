@@ -25,9 +25,17 @@ func score(seed, user uint64, id int) int {
 	return int(binary.BigEndian.Uint16(digest[:2]) >> 4)
 }
 
-func localTop(shard int, seed, user uint64) []Video {
-	videos := make([]Video, 0, CatalogSize/ShardCount)
+func defaultIDs(shard int) []int {
+	ids := make([]int, 0, CatalogSize/ShardCount)
 	for id := shard + 1; id <= CatalogSize; id += ShardCount {
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+func localTop(ids []int, seed, user uint64) []Video {
+	videos := make([]Video, 0, len(ids))
+	for _, id := range ids {
 		videos = append(videos, Video{id, score(seed, user, id)})
 	}
 	return top10(videos)
