@@ -1,0 +1,7 @@
+seed,layout,shard0,shard1,shard2,top1_on_shard2,users_with_0_on_shard2,users_with_1_on_shard2,users_with_2_on_shard2,users_with_3_on_shard2,users_with_4_on_shard2,users_with_5_on_shard2,users_with_6_on_shard2,users_with_7_on_shard2,users_with_8_on_shard2,users_with_9_on_shard2,users_with_10_on_shard2
+5260,uniform,340,321,339,33,5,5,20,23,22,15,8,2,0,0,0
+5260,skewed,154,170,676,99,0,0,1,4,7,15,18,18,17,11,9
+42,uniform,328,347,325,35,3,7,17,29,27,14,2,1,0,0,0
+42,skewed,180,189,631,100,0,0,1,3,16,10,23,23,13,7,4
+2026,uniform,349,332,319,32,3,13,22,17,24,12,8,1,0,0,0
+2026,skewed,179,174,647,100,0,0,2,2,5,23,24,14,15,10,5

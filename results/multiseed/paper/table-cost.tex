@@ -1,0 +1,16 @@
+\begingroup\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}
+\toprule
+Delay & Layout & Replica & P99, base & P99, backup & P99 saved & Extra RPCs & Wins \\
+\midrule
+20 & Uniform & Healthy & \(26.14\pm 1.23\) & \(15.26\pm 1.19\) & \(10.89\pm 0.08\) & 100 & 100 \\
+20 & Uniform & Same delay & \(25.22\pm 0.25\) & \(25.64\pm 0.25\) & \(-0.41\pm 0.48\) & 100 & 0 \\
+20 & Skewed & Healthy & \(26.12\pm 1.34\) & \(15.02\pm 0.67\) & \(11.11\pm 1.22\) & 100 & 100 \\
+20 & Skewed & Same delay & \(25.16\pm 0.33\) & \(24.77\pm 0.12\) & \(0.39\pm 0.34\) & 100 & 0 \\
+\addlinespace[3pt]
+750 & Uniform & Healthy & \(503.67\pm 0.06\) & \(15.09\pm 0.35\) & \(488.59\pm 0.30\) & 100 & 100 \\
+750 & Uniform & Same delay & \(503.97\pm 0.28\) & \(504.17\pm 0.42\) & \(-0.20\pm 0.14\) & 100 & 0 \\
+750 & Skewed & Healthy & \(504.05\pm 0.19\) & \(15.45\pm 1.30\) & \(488.60\pm 1.49\) & 100 & 100 \\
+750 & Skewed & Same delay & \(503.65\pm 0.15\) & \(504.42\pm 0.87\) & \(-0.77\pm 0.97\) & 100 & 0 \\
+\bottomrule
+\end{tabular*}\endgroup

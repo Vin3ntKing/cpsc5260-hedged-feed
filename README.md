@@ -6,6 +6,22 @@ and returns the best 10, along with the logical shards that contributed.
 The default policy sends only the three primary requests. An optional
 fourth shard process serves a second copy of shard 2.
 
+## Three-seed evaluation
+
+The [complete comparison](results/multiseed/README.md) covers seeds
+5260, 42 and 2026, both placements, both delay levels and both replica
+conditions. It includes a [two-page set of figures and tables](results/multiseed/paper/figures-and-tables.pdf)
+and [per-seed measurements](results/multiseed/by_seed.csv). The earlier
+single-seed experiments below are separate runs.
+
+```sh
+python3 run_multiseed.py --output replay-matrix/raw
+python3 summarize_multiseed.py replay-matrix
+python3 make_paper.py replay-matrix
+```
+
+Use a new output directory. Only the last command needs LaTeX.
+
 ## Compare the two policies
 
 In the [healthy-replica experiment](results/one-backup/README.md), a backup restored
@@ -77,7 +93,7 @@ standard libraries. Run these commands from the repository root.
 
 ```sh
 python3 verify.py
-python3 -m unittest test_compare
+python3 -m unittest test_compare test_multiseed
 go test -race ./...
 go vet ./...
 ```

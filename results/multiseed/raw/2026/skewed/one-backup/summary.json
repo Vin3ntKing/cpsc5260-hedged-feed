@@ -1,0 +1,302 @@
+{
+  "settings": {
+    "seed": 2026,
+    "users": 100,
+    "layout": "skewed",
+    "hedge_ms": 10,
+    "delay_replica": false,
+    "cutoff_ms": 500,
+    "budget_ms": 550,
+    "target": 2
+  },
+  "catalog": {
+    "videos_per_shard": [
+      1000,
+      1000,
+      1000
+    ],
+    "top10_slots_per_shard": [
+      179,
+      174,
+      647
+    ],
+    "swaps": 296,
+    "hot_count": 450
+  },
+  "runs": {
+    "20": {
+      "healthy": {
+        "n": 100,
+        "recovered": 0,
+        "recovered_top1": 0,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.595,
+          "p99_ms": 4.846,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            0
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.479,
+          "p99_ms": 3.629,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      },
+      "delayed": {
+        "n": 100,
+        "recovered": 0,
+        "recovered_top1": 0,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 23.928,
+          "p99_ms": 24.844,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 100,
+          "backup_won": 100,
+          "extra_rpc_per_100": 100.0,
+          "median_ms": 13.1935,
+          "p99_ms": 14.357,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      },
+      "recovery": {
+        "n": 100,
+        "recovered": 0,
+        "recovered_top1": 0,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.5445,
+          "p99_ms": 5.965,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            0
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.3495,
+          "p99_ms": 5.379,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      }
+    },
+    "750": {
+      "healthy": {
+        "n": 100,
+        "recovered": 0,
+        "recovered_top1": 0,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.3565,
+          "p99_ms": 5.609,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            0
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.615,
+          "p99_ms": 4.249,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      },
+      "delayed": {
+        "n": 100,
+        "recovered": 647,
+        "recovered_top1": 100,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 100,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 502.952,
+          "p99_ms": 503.837,
+          "over_budget": 0,
+          "mean_overlap": 3.53,
+          "exact": 0,
+          "top1_missing": 100,
+          "on_time_ge9": 0
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 100,
+          "backup_won": 100,
+          "extra_rpc_per_100": 100.0,
+          "median_ms": 13.5745,
+          "p99_ms": 16.935,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      },
+      "recovery": {
+        "n": 100,
+        "recovered": 0,
+        "recovered_top1": 0,
+        "newly_missing": 0,
+        "baseline": {
+          "server_calls": [
+            100,
+            100,
+            100
+          ],
+          "replica_delay_ms": null,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.5469999999999997,
+          "p99_ms": 6.93,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        },
+        "backup": {
+          "server_calls": [
+            100,
+            100,
+            100,
+            0
+          ],
+          "replica_delay_ms": 0,
+          "target_missed": 0,
+          "backup_sent": 0,
+          "backup_won": 0,
+          "extra_rpc_per_100": 0.0,
+          "median_ms": 2.217,
+          "p99_ms": 4.85,
+          "over_budget": 0,
+          "mean_overlap": 10,
+          "exact": 100,
+          "top1_missing": 0,
+          "on_time_ge9": 100
+        }
+      }
+    }
+  }
+}

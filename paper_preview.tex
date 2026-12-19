@@ -1,0 +1,50 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[letterpaper,hmargin=1in,top=0.79in,bottom=0.84in,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,booktabs,caption,xcolor}
+\definecolor{ink}{HTML}{182633}
+\definecolor{quiet}{HTML}{465869}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\captionsetup{labelfont=bf,font=small,justification=raggedright,singlelinecheck=false,skip=4pt}
+\newcommand{\sheet}[2]{%
+  {\sffamily\small\color{quiet}Backup requests for slow shards in a video feed\hfill Local experiments\quad #1 / 2}\par
+  \vspace{3pt}\hrule\vspace{10pt}
+  {\Large\bfseries #2}\par\vspace{5pt}}
+\newcommand{\plot}[2]{\par\begin{minipage}{\linewidth}
+  \includegraphics[width=\linewidth]{#1}\par\captionof{figure}{#2}
+  \end{minipage}\par}
+\newcommand{\showtable}[2]{\par\begin{minipage}{\linewidth}
+  \captionof{table}{#2}\vspace{4pt}\par\input{#1}
+  \end{minipage}\par}
+\begin{document}
+\color{ink}
+\sheet{1}{How many of the best videos survive a slow shard?}
+The coordinator collects candidates for 500\,ms. If shard 2 is still pending at 10\,ms, the backup policy sends one request to its replica. A feed passes when it returns within 550\,ms and retains at least nine of the ten videos from an exhaustive ranking.
+\vfill
+\plot{fig-quality.pdf}{\textbf{Feed quality during a 750\,ms primary delay.}
+A healthy replica has no injected delay. With the same delay on both copies, neither can finish by the cutoff. The baseline uses only the three primary shards in every row.}
+\vfill
+\showtable{table-quality.tex}{\textbf{Full-run pass rates and recovery during a 750\,ms fault.}
+The first two percentages include 100 healthy, 100 delayed and 100 recovery requests per policy and seed. Gain is measured in percentage points during the fault. Recovery counts are per 100 delayed feeds.}
+\vfill
+\plot{fig-placement.pdf}{\textbf{How much of each reference list lives on shard 2?}
+Each user contributes once per layout and seed. When shard 2 is absent, only the first two bins can meet the nine-video threshold. The skewed placement uses the same users' peak scores to construct a stress case.}
+\vfill
+{\small\color{quiet}Each comparison replays users 1--100 for three seeds (5260, 42 and 2026). Figures and Tables 1--2 report means and sample standard deviations across seeds. Tables omit zero SDs. Point plots omit whiskers narrower than a marker.}
+\newpage
+\sheet{2}{What does one backup request cost?}
+\replaysummary
+\vfill
+\plot{fig-latency.pdf}{\textbf{Client latency during each fault.}
+Each point averages the per-seed 99th percentile of 100 completed requests, including response decoding. The panels use different linear scales. Table 2 gives the SD even when a whisker would fit inside its marker.}
+\vfill
+\showtable{table-cost.tex}{\textbf{Latency and request volume during the fault.}
+Delays and P99 values are in milliseconds. Time saved is baseline P99 minus backup P99 within each seed. Extra calls and replica wins are per 100 feed requests.}
+\vfill
+\showtable{table-seeds.tex}{\textbf{Reference rankings and observed loss by seed.}
+The shard columns count 1,000 reference positions per row. First on 2 counts top-ranked videos on shard 2. The final columns show mean overlap and pass rate without a backup in the healthy-replica comparison at 750\,ms.}
+\vfill
+{\small\color{quiet}Each seed runs once per configuration. Three staggered seed replays share a single machine. The spread includes catalog differences and host timing variation. RPC counts measure traffic volume. We did not measure CPU cost.}
+\end{document}
