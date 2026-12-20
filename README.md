@@ -28,6 +28,12 @@ shard maps on users 101–200 offline. The [supplementary figures and
 tables](results/robustness/paper/figures-and-tables.pdf) give separate
 results for the measured replay and the offline rankings.
 
+## Two-host validation
+
+[Run the matched replay](CROSS_MACHINE.md) with the three primaries and
+coordinator on host A and the healthy replica on host B. The runner can
+also rehearse both roles on loopback without opening an SSH connection.
+
 ## Compare the two policies
 
 In the [healthy-replica experiment](results/one-backup/README.md), a backup restored
@@ -99,7 +105,7 @@ standard libraries. Run these commands from the repository root.
 
 ```sh
 python3 verify.py
-python3 -m unittest test_compare test_multiseed
+python3 -m unittest discover
 go test -race ./...
 go vet ./...
 ```

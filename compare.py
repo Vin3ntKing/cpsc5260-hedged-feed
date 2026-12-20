@@ -20,16 +20,26 @@ def phase_delays(target, delay, hedge_ms, delay_replica):
     return delays
 
 
-def replay(args, rankings, delay_ms, hedge_ms, owners):
+def replay(args, rankings, delay_ms, hedge_ms, owners, *, binaries=None, replica=None):
     """Use the same phase-relative arrival schedule for both policies."""
     phases = {}
+    remote = replica if hedge_ms is not None else None
+    if remote is not None and args.delay_replica:
+        raise ValueError("external replica must stay healthy")
+
+    def snapshot(servers, delays):
+        # The remote copy exposes a read-only counter. Never send it a PUT.
+        return [remote.count() if remote is not None and i == 3 else set_delay(url, ms)
+                for i, (url, ms) in enumerate(zip(servers, delays))]
+
     with cluster(args.seed, cutoff_ms=args.cutoff_ms, hedge_ms=hedge_ms,
-                 count_all=True, owners=owners) as (servers, coordinator):
+                 count_all=True, owners=owners, binaries=binaries,
+                 replica_url=remote.url if remote is not None else None) as (servers, coordinator):
         for phase, delay in [("healthy", 0), ("delayed", delay_ms), ("recovery", 0)]:
             delays = phase_delays(args.target, delay, hedge_ms, args.delay_replica)
             check("server count", len(servers), len(delays))
             # Each PUT acknowledges the applied delay before we start the phase.
-            before = [set_delay(url, ms) for url, ms in zip(servers, delays)]
+            before = snapshot(servers, delays)
             replica_delay = delays[3] if hedge_ms is not None else None
             spacing = min(delay + 20, args.cutoff_ms + 50) if delay else 15
             rows = []
@@ -42,7 +52,8 @@ def replay(args, rankings, delay_ms, hedge_ms, owners):
                 rows.append(measure(coordinator, args, phase, delay, i + 1, ranking,
                                     hedge_ms=hedge_ms, replica_delay_ms=replica_delay,
                                     timing=(origin, planned)))
-            calls = [set_delay(url, 0) - count for url, count in zip(servers, before)]
+            after = snapshot(servers, [0] * len(servers))
+            calls = [end - start for start, end in zip(before, after)]
             check("primary RPC counts", calls[:3], [len(rows)] * 3)
             sent = sum(r["backup_sent"] for r in rows)
             won = sum(r["backup_won"] for r in rows)
@@ -75,9 +86,10 @@ def metrics(rows, calls, budget_ms):
     }
 
 
-def compare(args, delay_ms, rankings, owners, out):
-    baseline = replay(args, rankings, delay_ms, None, owners)
-    backup = replay(args, rankings, delay_ms, args.hedge_ms, owners)
+def compare(args, delay_ms, rankings, owners, out, *, binaries=None, replica=None):
+    baseline = replay(args, rankings, delay_ms, None, owners, binaries=binaries)
+    backup = replay(args, rankings, delay_ms, args.hedge_ms, owners, binaries=binaries,
+                    replica=replica)
     summary = {}
     for phase, (original, calls) in baseline.items():
         other, extra_calls = backup[phase]

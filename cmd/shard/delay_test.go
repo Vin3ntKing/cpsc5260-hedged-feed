@@ -9,6 +9,32 @@ import (
 	"time"
 )
 
+func TestReplicaStats(t *testing.T) {
+	h := withReplicaStats(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}), "example")
+	send := func(method, path string, status int) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		if w.Code != status {
+			t.Fatalf("%s %s got HTTP %d", method, path, w.Code)
+		}
+		return w.Body.String()
+	}
+	send("PUT", "/delay?ms=100", http.StatusNotFound)
+	send("GET", "/stats", http.StatusOK)
+	send("POST", "/candidates?user=1", http.StatusNoContent)
+	var stats struct {
+		Run      string
+		Requests uint64
+	}
+	if err := json.Unmarshal([]byte(send("GET", "/stats", http.StatusOK)), &stats); err != nil ||
+		stats.Run != "example" || stats.Requests != 1 {
+		t.Fatalf("wrong replica stats: %+v (%v)", stats, err)
+	}
+}
+
 func TestDelayControl(t *testing.T) {
 	calls := 0
 	h := withDelayControl(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

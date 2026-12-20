@@ -24,15 +24,15 @@ def exhaustive(seed, user):
 
 
 @contextmanager
-def service(binary, *args):
+def service(binary, *args, host="127.0.0.1", port=0):
     with subprocess.Popen(
-        [binary, "-listen=127.0.0.1:0", *args], stdout=subprocess.PIPE, text=True
+        [binary, f"-listen={host}:{port}", *args], stdout=subprocess.PIPE, text=True
     ) as proc:
         try:
             if not select.select([proc.stdout], [], [], 10)[0]:
                 raise RuntimeError(f"{binary.name} did not start within 10 seconds")
             url = proc.stdout.readline().strip()
-            if not url.startswith("http://127.0.0.1:"):
+            if not url.startswith(f"http://{host}:"):
                 raise RuntimeError(f"{binary.name} failed to report its address")
             print(f"{binary.name} pid={proc.pid} {url}", flush=True)
             yield url
@@ -79,13 +79,15 @@ def verify(shards, coordinator, seed, users, owners=UNIFORM):
 
 @contextmanager
 def cluster(seed, *, delay_shard=None, cutoff_ms=None, hedge_ms=None, count_all=False,
-            owners=UNIFORM):
+            owners=UNIFORM, binaries=None, replica_url=None):
     """Yield server URLs (primaries first, then optional replica) and coordinator."""
     with TemporaryDirectory() as tmp, ExitStack() as stack:
-        subprocess.run(
-            [os.getenv("GO", "go"), "build", "-o", tmp, "./cmd/shard", "./cmd/coordinator"],
-            cwd=ROOT, check=True,
-        )
+        if binaries is None:
+            subprocess.run(
+                [os.getenv("GO", "go"), "build", "-o", tmp, "./cmd/shard", "./cmd/coordinator"],
+                cwd=ROOT, check=True,
+            )
+            binaries = Path(tmp)
         common = [f"-seed={seed}"]
         if owners != UNIFORM:
             path = Path(tmp) / "owners.json"
@@ -96,18 +98,19 @@ def cluster(seed, *, delay_shard=None, cutoff_ms=None, hedge_ms=None, count_all=
             flags = [f"-id={i}", *common]
             if i == delay_shard or count_all:
                 flags.append("-enable-delay")
-            shards.append(stack.enter_context(service(Path(tmp) / "shard", *flags)))
+            shards.append(stack.enter_context(service(binaries / "shard", *flags)))
         flags = ["-shards=" + ",".join(shards)]
         if cutoff_ms is not None:
             flags.append(f"-cutoff={cutoff_ms}ms")
         if hedge_ms is not None:
-            replica = stack.enter_context(
-                service(Path(tmp) / "shard", "-id=2", *common, "-enable-delay")
-            )
-            shards.append(replica)
-            flags.extend([f"-replica={replica}", f"-hedge-after={hedge_ms}ms"])
+            if replica_url is None:
+                replica_url = stack.enter_context(
+                    service(binaries / "shard", "-id=2", *common, "-enable-delay")
+                )
+            shards.append(replica_url)
+            flags.extend([f"-replica={replica_url}", f"-hedge-after={hedge_ms}ms"])
         coordinator = stack.enter_context(
-            service(Path(tmp) / "coordinator", *flags)
+            service(binaries / "coordinator", *flags)
         )
         yield shards, coordinator
 

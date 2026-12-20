@@ -8,6 +8,22 @@ import (
 	"time"
 )
 
+// A remote replica exposes only its run label and physical candidate count.
+// Reading the counter does not count as a candidate RPC.
+func withReplicaStats(next http.Handler, run string) http.Handler {
+	var requests atomic.Uint64
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"run": run, "requests": requests.Load()})
+	})
+	mux.HandleFunc("POST /candidates", func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		next.ServeHTTP(w, r)
+	})
+	return mux
+}
+
 // Only the selected local shard gets this wrapper. Each candidate request
 // samples the delay once, so a phase change does not alter in-flight work.
 func withDelayControl(next http.Handler) http.Handler {
