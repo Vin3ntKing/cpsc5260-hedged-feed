@@ -1,0 +1,75 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,hmargin=1in,top=.82in,bottom=.84in,footskip=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,booktabs,caption,xcolor}
+\definecolor{ink}{HTML}{182633}
+\definecolor{quiet}{HTML}{425465}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\captionsetup{labelfont=bf,font=small,justification=raggedright,singlelinecheck=false,skip=4pt}
+\newcommand{\sheet}[3]{%
+  {\sffamily\small\color{quiet}Backup requests for slow shards in a video feed\hfill #1\quad #2 / 2}\par
+  \vspace{4pt}\hrule\vspace{12pt}
+  {\Large\bfseries #3}\par\vspace{6pt}}
+\newcommand{\plot}[2]{\par\begin{minipage}{\linewidth}
+  \includegraphics[width=\linewidth]{#1}\par\captionof{figure}{#2}
+  \end{minipage}\par}
+\newcommand{\showtable}[2]{\par\begin{minipage}{\linewidth}
+  \captionof{table}{#2}\vspace{4pt}\par\input{#1}
+  \end{minipage}\par}
+\begin{document}
+\color{ink}
+\sheet{Recorded replay}{1}{How much does the pass threshold matter?}
+A feed passes if it arrives within 550\,ms and retains enough of the reference top ten.
+The original target was nine IDs. Rescoring the same responses at eight and ten isolates
+the effect of the threshold. The coordinator still waited up to 500\,ms and could issue
+one backup after 10\,ms.
+\vfill
+\plot{fig-thresholds.pdf}{\textbf{Gain from one backup during the 750\,ms fault.}
+Each point shows the change in pass rate relative to the no-backup baseline.
+The gap is the gain under skew minus the gain under uniform placement, paired within seed.
+The shaded row marks the original target.}
+\vfill
+\showtable{table-thresholds.tex}{\textbf{Pass counts at 750\,ms with a healthy replica.}
+For each policy and layout, the full replay adds 300 healthy and 300 recovery feeds to the
+300 delayed feeds. Stricter thresholds leave fewer baseline passes, narrowing the gap in Figure~1.}
+\vfill
+\showtable{table-recovery.tex}{\textbf{What the same number of extra calls recovered.}
+Counts cover the delayed phase only, with a 750\,ms primary delay and a healthy replica.
+Restored IDs count user--video pairs. A new pass is a feed that failed without the backup and passed with it.}
+\vfill
+\textbf{Controls.} At 20\,ms every feed passed at all three thresholds even without a backup.
+With the same delay on both copies, the extra call never changed a pass decision at either delay.
+\vfill
+{\small\color{quiet}Each seed (5260, 42, 2026) contributes 100 users per phase and layout. Values with
+$\pm$ show the mean and one sample standard deviation across seeds. The three thresholds reuse the same feeds.}
+\newpage
+\sheet{Offline ranking check}{2}{Does the placement effect carry over to new users?}
+For each seed, the skewed layout placed the 450 videos with the highest peak scores across
+users 1--100 on shard 2. Each shard kept 1,000 videos. The maps stayed fixed while the same
+scoring rule ranked all 3,000 videos for each of the next 100 users.
+\vfill
+\plot{fig-heldout.pdf}{\textbf{Concentration of top-ten IDs on shard 2.}
+Each row compares the same 100 users under two placements. The gap is the skewed mean
+minus the uniform mean. Each seed has its own fixed map, shared by both cohorts.}
+\vfill
+\textbf{Paired difference.} For the users whose scores determined the map,
+shard 2 held @original@ more top-ten IDs per feed under skew.
+For the held-out users the difference was @heldout@ IDs.
+The large concentration effect did not recur in the second cohort.
+\vfill
+\showtable{table-heldout.tex}{\textbf{Ranking quality if shard 2 contributes nothing.}
+Overlap counts original top-ten IDs in a ranking of the other two shards.
+Top 1 lost counts lists missing the original top-ranked video.
+The last three columns count lists retaining at least the indicated number of IDs.}
+\vfill
+\textbf{Why the cohorts differ.} The synthetic scoring rule uses the seed, user ID and video ID.
+It has no shared popularity or interest model. Moving videos with high scores for one group
+therefore gives little reason to expect the same concentration for a different group.
+The small negative gap in the second cohort does not establish a general advantage for either layout.
+\vfill
+{\small\color{quiet}These counts come from exhaustive offline rankings. Each layout and cohort contributes
+300 user--seed pairs. Values with $\pm$ use the sample standard deviation over three seeds.
+The held-out check measures no request times, deadline compliance or RPC traffic.}
+\end{document}

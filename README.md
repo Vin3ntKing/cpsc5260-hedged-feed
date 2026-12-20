@@ -22,6 +22,12 @@ python3 make_paper.py replay-matrix
 
 Use a new output directory. Only the last command needs LaTeX.
 
+The [threshold and held-out user checks](results/robustness/README.md)
+rescore the archived responses at 8, 9 and 10 IDs, then test the frozen
+shard maps on users 101–200 offline. The [supplementary figures and
+tables](results/robustness/paper/figures-and-tables.pdf) give separate
+results for the measured replay and the offline rankings.
+
 ## Compare the two policies
 
 In the [healthy-replica experiment](results/one-backup/README.md), a backup restored

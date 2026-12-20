@@ -1,0 +1,13 @@
+cohort,metric,seed_5260,seed_42,seed_2026,mean,sample_sd
+original,positions_per_feed,3.37,3.06,3.28,3.23666667,0.15947832
+original,first_choice_pct,66.0,65.0,68.0,66.33333333,1.52752523
+original,overlap,-3.37,-3.06,-3.28,-3.23666667,0.15947832
+original,retain_8_pct,-29.0,-26.0,-36.0,-30.33333333,5.13160144
+original,retain_9_pct,-10.0,-10.0,-16.0,-12.0,3.46410162
+original,retain_10_pct,-5.0,-3.0,-3.0,-3.66666667,1.15470054
+heldout,positions_per_feed,-0.2,-0.07,-0.15,-0.14,0.06557439
+heldout,first_choice_pct,-5.0,-5.0,-6.0,-5.33333333,0.57735027
+heldout,overlap,0.2,0.07,0.15,0.14,0.06557439
+heldout,retain_8_pct,0.0,-3.0,0.0,-1.0,1.73205081
+heldout,retain_9_pct,1.0,4.0,0.0,1.66666667,2.081666
+heldout,retain_10_pct,2.0,-5.0,0.0,-1.0,3.60555128
