@@ -1,0 +1,7 @@
+delay_ms,phase,requests_per_arm,baseline_target_missed,baseline_on_time_ge9,baseline_over_budget,baseline_mean_overlap,baseline_exact,baseline_top1_missing,baseline_median_ms,baseline_p99_ms,baseline_accepted_over_500ms,baseline_max_start_error_ms,backup_target_missed,backup_on_time_ge9,backup_over_budget,backup_mean_overlap,backup_exact,backup_top1_missing,backup_median_ms,backup_p99_ms,extra_rpc_per_100,replica_wins,backup_accepted_over_500ms,backup_max_start_error_ms,gain_pp,recovered_slots,improved_pages,p99_saved_ms,missed_but_passed
+497,healthy,100,0,100,0,10,100,0,2.104,4.579,0,3.439,0,100,0,10,100,0,1.9945,4.243,0,0,0,3.286,0,0,0,0.336,0
+497,delayed,100,0,100,0,10,100,0,500.679,501.598,96,4.142,0,100,0,10,100,0,13.5615,15.106,100,100,0,12.927,0,0,0,486.492,0
+497,recovery,100,0,100,0,10,100,0,1.3445,2.124,0,3.42,0,100,0,10,100,0,1.4795,2.78,0,0,0,3.37,0,0,0,-0.656,0
+498,healthy,100,0,100,0,10,100,0,2.119,4.205,0,3.4,0,100,0,10,100,0,2.38,3.824,0,0,0,3.25,0,0,0,0.381,0
+498,delayed,100,91,19,0,6.91,14,31,501.8665,503.17,9,4.716,0,100,0,10,100,0,13.5475,14.761,100,100,0,11.819,81,309,86,488.409,10
+498,recovery,100,0,100,0,10,100,0,1.828,2.662,0,3.316,0,100,0,10,100,0,1.9595,3.091,0,0,0,3.329,0,0,0,-0.429,0

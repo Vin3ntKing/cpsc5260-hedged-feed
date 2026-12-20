@@ -37,6 +37,14 @@ The backup policy used 100 extra RPCs. See the
 [local and cluster measurements](results/two-host/comparison.csv) and
 [instructions for Slurm, direct SSH or a local rehearsal](CROSS_MACHINE.md).
 
+## Near the collection cutoff
+
+In a [local sweep near 500 ms](results/near-deadline/README.md), all 100
+baseline pages passed at 497 ms of injected delay. At 498 ms, 17 passed
+in the [first run](results/near-deadline/comparison.csv) and 19 in the
+[repeat](results/near-deadline/repeat-01/comparison.csv). With one healthy
+replica, all 100 passed in each delayed phase at a cost of 100 extra RPCs.
+
 ## Compare the two policies
 
 In the [healthy-replica experiment](results/one-backup/README.md), a backup restored
