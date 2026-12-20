@@ -1,0 +1,13 @@
+{
+  "job": "274",
+  "nodes": "penny[1-2]",
+  "primary": "penny1",
+  "replica": "penny2",
+  "transport": "direct HTTP",
+  "partition": "run",
+  "requested_cpus_per_node": 4,
+  "requested_memory_per_node": "40G",
+  "gpu_requested": false,
+  "wall_limit_s": 300,
+  "allocation_wall_s": 121.19
+}

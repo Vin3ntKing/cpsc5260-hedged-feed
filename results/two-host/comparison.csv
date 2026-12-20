@@ -1,0 +1,9 @@
+source,phase,n_per_policy,baseline_on_time_ge9_pct,baseline_overlap,baseline_exact_pct,baseline_top1_missing_pct,baseline_over_budget_pct,baseline_target_missed_pct,baseline_median_ms,baseline_p99_ms,baseline_extra_rpc_per_100,baseline_replica_wins_per_100,backup_on_time_ge9_pct,backup_overlap,backup_exact_pct,backup_top1_missing_pct,backup_over_budget_pct,backup_target_missed_pct,backup_median_ms,backup_p99_ms,backup_extra_rpc_per_100,backup_replica_wins_per_100,coverage_gain_pp,overlap_gain,p99_saved_ms,restored_slots_per_100,restored_top1_per_100,newly_lost_slots_per_100
+archived_local,all,300,70.0,8.87,68.33333333,11.0,0.0,33.33333333,2.8205,503.431,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,2.717,15.2,33.33333333,33.33333333,30.0,1.13,488.231,113.0,11.0,0.0
+two_host,all,300,70.0,8.87,68.33333333,11.0,0.0,33.33333333,5.822,503.669,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,5.6655,16.585,33.33333333,33.33333333,30.0,1.13,487.084,113.0,11.0,0.0
+archived_local,healthy,100,100.0,10,100.0,0.0,0.0,0.0,2.449,6.967,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,2.716,4.649,0.0,0.0,0.0,0,2.318,0.0,0.0,0.0
+two_host,healthy,100,100.0,10,100.0,0.0,0.0,0.0,5.467,8.002,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,5.357,8.258,0.0,0.0,0.0,0,-0.256,0.0,0.0,0.0
+archived_local,delayed,100,10.0,6.61,5.0,33.0,0.0,100.0,502.6965,503.717,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,13.872,15.454,100.0,100.0,90.0,3.39,488.263,339.0,33.0,0.0
+two_host,delayed,100,10.0,6.61,5.0,33.0,0.0,100.0,502.7435,503.758,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,15.806,17.028,100.0,100.0,90.0,3.39,486.73,339.0,33.0,0.0
+archived_local,recovery,100,100.0,10,100.0,0.0,0.0,0.0,2.543,4.467,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,1.7925,2.597,0.0,0.0,0.0,0,1.87,0.0,0.0,0.0
+two_host,recovery,100,100.0,10,100.0,0.0,0.0,0.0,5.3285,7.78,0.0,0.0,100.0,10,100.0,0.0,0.0,0.0,4.9605,8.287,0.0,0.0,0.0,0,-0.507,0.0,0.0,0.0

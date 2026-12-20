@@ -1,0 +1,12 @@
+JobId=274
+JobState=COMPLETED
+ExitCode=0:0
+RunTime=00:02:01
+TimeLimit=00:05:00
+StartTime=2026-12-20T06:30:01
+EndTime=2026-12-20T06:32:02
+NodeList=penny[1-2]
+NumNodes=2
+NumCPUs=8
+ReqTRES=cpu=8,mem=80G,node=2,billing=8
+AllocTRES=cpu=8,mem=80G,node=2,billing=8

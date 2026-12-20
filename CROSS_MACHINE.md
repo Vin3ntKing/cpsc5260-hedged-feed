@@ -22,7 +22,30 @@ check compares only the first three users of each archived phase. It
 should produce nine paired records and eight comparison rows. It does
 not test SSH access or the network route between hosts.
 
-## Run on the assigned CPU hosts
+## Course cluster through one Slurm gateway
+
+The [archived comparison](results/two-host/README.md) used the course
+cluster. To check the data without logging in, run
+`python3 -B -m unittest test_slurm` from the project root.
+
+For a fresh run, use an authorized gateway with a verified host key and
+noninteractive SSH. Replace `course-login` with the assigned destination.
+
+```sh
+python3 -B run_slurm.py --gateway course-login --output ../slurm-01
+```
+
+The launcher accepts optional `--identity` and `--known-hosts` paths on
+the control computer. It resolves penny2 from the gateway and requests
+two Linux amd64 nodes on the run partition for up to five minutes,
+with four CPUs and 40 GB per node. It requests no GPUs. The local build
+runs during this allocation. Each Slurm step checks its node name and
+job ID before the replay starts. The launcher releases the allocation
+on exit and saves `slurm.json` after a successful run. The archived
+`scheduler.txt` contains selected fields collected separately from
+`scontrol show job 274` after completion.
+
+## Direct SSH to two assigned CPU hosts
 
 Use the two approved Linux destinations, each reachable from the control
 computer with noninteractive SSH and a verified host key. The commands
@@ -45,10 +68,8 @@ python3 -B run_cross_machine.py --primary feed-a --replica feed-b \
   Use an approved, isolated network where A can reach this listener. It
   serves synthetic candidates and a read-only counter without authentication.
   Delay control remains on loopback. There is no public-address fallback.
-* If staff provide only one login or require a scheduler for CPU nodes, obtain
-  the assigned two-node launch method first. Do not run this command twice
-  against the same login host. The runner checks distinct Linux boot IDs.
-  This distinguishes kernel instances, not the physical hardware behind VMs.
+* Both launch methods check for distinct Linux boot IDs. This distinguishes
+  kernel instances but cannot establish whether VMs share physical hardware.
 * The controller builds both Go binaries once before opening SSH. It sends
   only the needed binaries and Python modules to private temporary directories.
   It never forwards an SSH agent. No GPU, Git checkout or remote Go compiler

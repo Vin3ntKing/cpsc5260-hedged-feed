@@ -104,8 +104,8 @@ def start_replica(proc, data):
 
 
 @contextmanager
-def replica_process(target, data):
-    with subprocess.Popen(command(target), stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+def replica_process(cmd, data):
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
         endpoint = start_replica(proc, data)
         try:
             yield endpoint
@@ -120,8 +120,8 @@ def replica_process(target, data):
             raise RuntimeError(f"B exited with code {proc.returncode}")
 
 
-def run_primary(target, data):
-    with subprocess.Popen(command(target), stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+def run_primary(cmd, data):
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
         try:
             out, _ = proc.communicate(data, timeout=235)
         except BaseException:
@@ -169,7 +169,7 @@ def summarize(local, measured, settings, mode):
     return rows
 
 
-def main():
+def main(argv=None, *, worker_command=command):
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--rehearse", action="store_true", help="loopback only, never use SSH")
@@ -180,7 +180,7 @@ def main():
     parser.add_argument("--arch", choices=("amd64", "arm64"), default="amd64", help="remote Linux CPU")
     parser.add_argument("--users", type=int, default=100, help="reduce only for a local smoke test")
     parser.add_argument("--output", type=Path, required=True, help="new directory on this computer")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.rehearse:
         if args.replica is not None or args.replica_ip or args.port:
             parser.error("rehearsal uses only ephemeral loopback listeners")
@@ -210,10 +210,10 @@ def main():
 
     print(f"{mode}: {args.users} users per phase, {FAULT_MS} ms primary delay", flush=True)
     started = datetime.now(timezone.utc).isoformat()
-    with replica_process(args.replica, payload(b, role="B", ip=args.replica_ip,
-                                               port=args.port, **common)) as endpoint:
+    replica_data = payload(b, role="B", ip=args.replica_ip, port=args.port, **common)
+    with replica_process(worker_command(args.replica), replica_data) as endpoint:
         data = payload(a, role="A", users=args.users, **endpoint, **common)
-        result = run_primary(args.primary, data)
+        result = run_primary(worker_command(args.primary), data)
     check("worker settings", result["settings"], settings)
     pairs = result.pop("pairs")
     rows = summarize(local, pairs, settings, mode)

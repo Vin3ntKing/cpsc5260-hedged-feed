@@ -1,0 +1,221 @@
+{
+  "settings": {
+    "seed": 5260,
+    "users": 100,
+    "layout": "uniform",
+    "hedge_ms": 10,
+    "delay_replica": false,
+    "cutoff_ms": 500,
+    "budget_ms": 550,
+    "target": 2
+  },
+  "phases": {
+    "healthy": {
+      "n": 100,
+      "recovered": 0,
+      "recovered_top1": 0,
+      "newly_missing": 0,
+      "baseline": {
+        "server_calls": [
+          100,
+          100,
+          100
+        ],
+        "replica_delay_ms": null,
+        "target_missed": 0,
+        "backup_sent": 0,
+        "backup_won": 0,
+        "extra_rpc_per_100": 0.0,
+        "median_ms": 5.4670000000000005,
+        "p99_ms": 8.002,
+        "over_budget": 0,
+        "mean_overlap": 10,
+        "exact": 100,
+        "top1_missing": 0,
+        "on_time_ge9": 100
+      },
+      "backup": {
+        "server_calls": [
+          100,
+          100,
+          100,
+          0
+        ],
+        "replica_delay_ms": 0,
+        "target_missed": 0,
+        "backup_sent": 0,
+        "backup_won": 0,
+        "extra_rpc_per_100": 0.0,
+        "median_ms": 5.357,
+        "p99_ms": 8.258,
+        "over_budget": 0,
+        "mean_overlap": 10,
+        "exact": 100,
+        "top1_missing": 0,
+        "on_time_ge9": 100
+      }
+    },
+    "delayed": {
+      "n": 100,
+      "recovered": 339,
+      "recovered_top1": 33,
+      "newly_missing": 0,
+      "baseline": {
+        "server_calls": [
+          100,
+          100,
+          100
+        ],
+        "replica_delay_ms": null,
+        "target_missed": 100,
+        "backup_sent": 0,
+        "backup_won": 0,
+        "extra_rpc_per_100": 0.0,
+        "median_ms": 502.74350000000004,
+        "p99_ms": 503.758,
+        "over_budget": 0,
+        "mean_overlap": 6.61,
+        "exact": 5,
+        "top1_missing": 33,
+        "on_time_ge9": 10
+      },
+      "backup": {
+        "server_calls": [
+          100,
+          100,
+          100,
+          100
+        ],
+        "replica_delay_ms": 0,
+        "target_missed": 0,
+        "backup_sent": 100,
+        "backup_won": 100,
+        "extra_rpc_per_100": 100.0,
+        "median_ms": 15.806000000000001,
+        "p99_ms": 17.028,
+        "over_budget": 0,
+        "mean_overlap": 10,
+        "exact": 100,
+        "top1_missing": 0,
+        "on_time_ge9": 100
+      }
+    },
+    "recovery": {
+      "n": 100,
+      "recovered": 0,
+      "recovered_top1": 0,
+      "newly_missing": 0,
+      "baseline": {
+        "server_calls": [
+          100,
+          100,
+          100
+        ],
+        "replica_delay_ms": null,
+        "target_missed": 0,
+        "backup_sent": 0,
+        "backup_won": 0,
+        "extra_rpc_per_100": 0.0,
+        "median_ms": 5.3285,
+        "p99_ms": 7.78,
+        "over_budget": 0,
+        "mean_overlap": 10,
+        "exact": 100,
+        "top1_missing": 0,
+        "on_time_ge9": 100
+      },
+      "backup": {
+        "server_calls": [
+          100,
+          100,
+          100,
+          0
+        ],
+        "replica_delay_ms": 0,
+        "target_missed": 0,
+        "backup_sent": 0,
+        "backup_won": 0,
+        "extra_rpc_per_100": 0.0,
+        "median_ms": 4.9605,
+        "p99_ms": 8.287,
+        "over_budget": 0,
+        "mean_overlap": 10,
+        "exact": 100,
+        "top1_missing": 0,
+        "on_time_ge9": 100
+      }
+    }
+  },
+  "mode": "two_host",
+  "started_utc": "2026-12-20T06:30:01.619236+00:00",
+  "run_id": "137adc4fe81cf5612d366742",
+  "different_boot_ids_checked": true,
+  "primary_delay_ms": 750,
+  "replica_probe_excluded": 1,
+  "reference": "results/multiseed/raw/5260/uniform/one-backup",
+  "reference_sha256": "e0440a6e970554ca3432967c16af9ede8cde9d26fbba802bfc37f221e18d145c",
+  "full_replay": [
+    {
+      "source": "archived_local",
+      "phase": "all",
+      "n_per_policy": 300,
+      "baseline_on_time_ge9_pct": 70.0,
+      "baseline_overlap": 8.87,
+      "baseline_exact_pct": 68.33333333333333,
+      "baseline_top1_missing_pct": 11.0,
+      "baseline_over_budget_pct": 0.0,
+      "baseline_target_missed_pct": 33.333333333333336,
+      "baseline_median_ms": 2.8205,
+      "baseline_p99_ms": 503.431,
+      "baseline_extra_rpc_per_100": 0.0,
+      "baseline_replica_wins_per_100": 0.0,
+      "backup_on_time_ge9_pct": 100.0,
+      "backup_overlap": 10,
+      "backup_exact_pct": 100.0,
+      "backup_top1_missing_pct": 0.0,
+      "backup_over_budget_pct": 0.0,
+      "backup_target_missed_pct": 0.0,
+      "backup_median_ms": 2.717,
+      "backup_p99_ms": 15.2,
+      "backup_extra_rpc_per_100": 33.333333333333336,
+      "backup_replica_wins_per_100": 33.333333333333336,
+      "coverage_gain_pp": 30.0,
+      "overlap_gain": 1.1300000000000008,
+      "p99_saved_ms": 488.231,
+      "restored_slots_per_100": 113.0,
+      "restored_top1_per_100": 11.0,
+      "newly_lost_slots_per_100": 0.0
+    },
+    {
+      "source": "two_host",
+      "phase": "all",
+      "n_per_policy": 300,
+      "baseline_on_time_ge9_pct": 70.0,
+      "baseline_overlap": 8.87,
+      "baseline_exact_pct": 68.33333333333333,
+      "baseline_top1_missing_pct": 11.0,
+      "baseline_over_budget_pct": 0.0,
+      "baseline_target_missed_pct": 33.333333333333336,
+      "baseline_median_ms": 5.822,
+      "baseline_p99_ms": 503.669,
+      "baseline_extra_rpc_per_100": 0.0,
+      "baseline_replica_wins_per_100": 0.0,
+      "backup_on_time_ge9_pct": 100.0,
+      "backup_overlap": 10,
+      "backup_exact_pct": 100.0,
+      "backup_top1_missing_pct": 0.0,
+      "backup_over_budget_pct": 0.0,
+      "backup_target_missed_pct": 0.0,
+      "backup_median_ms": 5.6655,
+      "backup_p99_ms": 16.585,
+      "backup_extra_rpc_per_100": 33.333333333333336,
+      "backup_replica_wins_per_100": 33.333333333333336,
+      "coverage_gain_pp": 30.0,
+      "overlap_gain": 1.1300000000000008,
+      "p99_saved_ms": 487.084,
+      "restored_slots_per_100": 113.0,
+      "restored_top1_per_100": 11.0,
+      "newly_lost_slots_per_100": 0.0
+    }
+  ]
+}

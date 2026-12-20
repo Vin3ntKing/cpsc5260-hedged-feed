@@ -30,9 +30,12 @@ results for the measured replay and the offline rankings.
 
 ## Two-host validation
 
-[Run the matched replay](CROSS_MACHINE.md) with the three primaries and
-coordinator on host A and the healthy replica on host B. The runner can
-also rehearse both roles on loopback without opening an SSH connection.
+In the [two-host replay](results/two-host/README.md), all 600 ranked lists
+matched their local counterparts. Moving the healthy replica to a second
+machine preserved the gain from 210 to 300 passing pages out of 300.
+The backup policy used 100 extra RPCs. See the
+[local and cluster measurements](results/two-host/comparison.csv) and
+[instructions for Slurm, direct SSH or a local rehearsal](CROSS_MACHINE.md).
 
 ## Compare the two policies
 
